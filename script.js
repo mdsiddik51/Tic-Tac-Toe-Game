@@ -1,93 +1,91 @@
 // All 9 tic-tac-toe boxes
 const cells = document.querySelectorAll(".cell");
+
 // Game UI elements
-const titleHeader = document.querySelector("#titleHeader");
+const titleHeader = document.getElementById("titleHeader");
 const xPlayerDisplay = document.getElementById("xplayerDisplay");
 const oPlayerDisplay = document.getElementById("oplayerDisplay");
-const restartBtn = document.querySelector("#restartBtn");
+const restartBtn = document.getElementById("restartBtn");
 
-// Human player (you)
+// Game State Variables
 let humanPlayer = "x";
-// AI (computer)
 let aiPlayer = "o";
-// Who is playing right now
 let currentPlayer = "x";
-// Game control flags
-let isGamePaused = false;   // stops playing when game ends or AI is thinking
-let isGameStarted = false;  // becomes true after first move
+let isGamePaused = false;   
+let isGameStarted = false;  
 
-
-
-// This array represents the board
-// Example: ["x", "", "o", ...]
 const boardState = ["", "", "", "", "", "", "", "", ""];
 
-
-
-
-// These are all possible ways to win the game
 const winPatterns = [
     [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
     [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
     [0, 4, 8], [2, 4, 6]             // diagonals
 ];
 
-
-
-// Add click event to each cell
+// Add click event to each cell on the board
 cells.forEach((cell, index) => {
     cell.addEventListener("click", () => handleHumanMove(cell, index));
 });
 
-
 /**
- * This function runs when human clicks a cell
+ * Runs when human clicks a cell
  */
 function handleHumanMove(cell, index) {
-
-    // Stop move if:
-    // - cell is already filled
-    // - game is paused (ended or AI thinking)
-    // - it's not human's turn
+    // Prevent clicking if cell is full, game is paused, or it's the AI's turn
     if (cell.textContent !== "" || isGamePaused || currentPlayer !== humanPlayer) {
         return;
     }
 
     isGameStarted = true;
 
-    // Place human move on board
+    // Place human move
     placeMove(cell, index, humanPlayer);
 
-    // Check if human won after move
+    // If human didn't win, switch to AI
     if (!checkWinner(humanPlayer)) {
-        currentPlayer = aiPlayer; // switch turn to AI
-        aiMove(); // AI plays next
+        currentPlayer = aiPlayer; 
+        aiMove(); 
     }
 }
 
-
 /**
- * This function updates the UI and board array
+ * Updates the UI and internal board state array
  */
 function placeMove(cell, index, player) {
-    cell.textContent = player;
     boardState[index] = player;
-
-    // Color for X and O
+    cell.textContent = player.toUpperCase(); // Force uppercase display for clean look
     cell.style.color = player === "x" ? "#1892EA" : "#A737FE";
 }
 
+/**
+ * Handles the selection of X or O before the game starts
+ * Note: Capital 'C' matches your HTML onclick="ChoosePlayer(...)"
+ */
+function ChoosePlayer(selectedPlayer) {
+    if (isGameStarted) return; // Lock choices once a game begins
 
+    humanPlayer = selectedPlayer.toLowerCase();
+    aiPlayer = humanPlayer === "x" ? "o" : "x";
+    currentPlayer = "x"; // 'x' always goes first in Tic-Tac-Toe
+
+    // Manage active UI highlights cleanly
+    xPlayerDisplay.classList.toggle("player-active", humanPlayer === "x");
+    oPlayerDisplay.classList.toggle("player-active", humanPlayer === "o");
+
+    // If human chose 'o', AI is 'x' and must move immediately
+    if (humanPlayer === "o") {
+        currentPlayer = aiPlayer;
+        aiMove();
+    }
+}
 
 /**
- * AI chooses its move
+ * AI logic calculations
  */
 function aiMove() {
-    isGamePaused = true; // prevent human clicking while AI thinks
+    isGamePaused = true; 
 
     setTimeout(() => {
-
-        // Find all empty cells
         const emptyCells = boardState
             .map((val, i) => val === "" ? i : null)
             .filter(i => i !== null);
@@ -96,48 +94,36 @@ function aiMove() {
 
         let chosenMove = null;
 
-        /* ---- 1. Try to WIN if possible ---- */
+        // 1. Try to WIN
         for (const index of emptyCells) {
             boardState[index] = aiPlayer;
-
             if (checkWin(aiPlayer)) {
                 chosenMove = index;
-                boardState[index] = ""; // undo test move
+                boardState[index] = "";
                 break;
             }
-
-            boardState[index] = ""; // undo test move
+            boardState[index] = "";
         }
 
-        /* ---- 2. Block human if they are about to win ---- */
+        // 2. BLOCK human
         if (chosenMove === null) {
             for (const index of emptyCells) {
                 boardState[index] = humanPlayer;
-
                 if (checkWin(humanPlayer)) {
                     chosenMove = index;
                     boardState[index] = "";
                     break;
                 }
-
                 boardState[index] = "";
             }
         }
 
-        /* ---- 3. Otherwise pick best simple move ---- */
+        // 3. Take Center or Random
         if (chosenMove === null) {
-
-            // Prefer center if available
-            if (emptyCells.includes(4)) {
-                chosenMove = 4;
-            } 
-            // Otherwise pick random move
-            else {
-                chosenMove = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-            }
+            chosenMove = emptyCells.includes(4) ? 4 : emptyCells[Math.floor(Math.random() * emptyCells.length)];
         }
 
-        // Make AI move on UI
+        // Execute AI Move
         placeMove(cells[chosenMove], chosenMove, aiPlayer);
 
         // Check if AI won
@@ -146,13 +132,9 @@ function aiMove() {
             isGamePaused = false;
         }
 
-    }, 600); // small delay for realistic AI thinking
+    }, 500); 
 }
 
-
-/**
- * Check if a player has a winning pattern
- */
 function checkWin(player) {
     return winPatterns.some(([a, b, c]) => 
         boardState[a] === player &&
@@ -161,117 +143,51 @@ function checkWin(player) {
     );
 }
 
-
-/**
- * Check game result (win or draw)
- */
 function checkWinner(player) {
-
-    // If player wins
     if (checkWin(player)) {
+        titleHeader.textContent = `${player.toUpperCase()} Wins!`;
+        isGamePaused = true;
 
         const winningLine = winPatterns.find(([a, b, c]) =>
-            boardState[a] === player &&
-            boardState[b] === player &&
-            boardState[c] === player
+            boardState[a] === player && boardState[b] === player && boardState[c] === player
         );
 
-        showWinner(winningLine, player);
+        winningLine.forEach(index => {
+            cells[index].style.background = "#2A2343";
+        });
+
+        restartBtn.style.visibility = "visible";
         return true;
     }
 
-    // If all cells are filled → draw
     if (boardState.every(cell => cell !== "")) {
-        showDraw();
+        titleHeader.textContent = "Draw!";
+        isGamePaused = true;
+        restartBtn.style.visibility = "visible";
         return true;
     }
 
     return false;
 }
 
-/**
- * Show winner on screen
- */
-function showWinner(winningCells, winner) {
-    titleHeader.textContent = `${winner.toUpperCase()} Wins!`;
-    isGamePaused = true;
-
-    // Highlight winning cells
-    winningCells.forEach(index => {
-        cells[index].style.background = "#2A2343";
-    });
-
-    restartBtn.style.visibility = "visible";
-}
-
-
-/**
- * Show draw result
- */
-function showDraw() {
-    titleHeader.textContent = "Draw!";
-    isGamePaused = true;
-    restartBtn.style.visibility = "visible";
-}
-
-
-/**
- * Choose X or O before starting game
- */
-function choosePlayer(selectedPlayer) {
-
-    // Don't allow changing after game starts
-    if (isGameStarted) return;
-
-    humanPlayer = selectedPlayer.toLowerCase();
-    aiPlayer = humanPlayer === "x" ? "o" : "x";
-
-    currentPlayer = "x"; // X always starts first
-
-    // Update UI highlight
-    if (humanPlayer === "x") {
-        xPlayerDisplay.classList.add("player-active");
-        oPlayerDisplay.classList.remove("player-active");
-    } else {
-        oPlayerDisplay.classList.add("player-active");
-        xPlayerDisplay.classList.remove("player-active");
-
-        // If human is O → AI must start first
-        currentPlayer = aiPlayer;
-        aiMove();
-    }
-}
-
+// Reset Game Layout and State
 restartBtn.addEventListener("click", () => {
-
-    // Hide restart button
     restartBtn.style.visibility = "hidden";
-
-    // Clear board data
     boardState.fill("");
+    titleHeader.textContent = "Choose";
+    
+    isGamePaused = false;
+    isGameStarted = false;
+    humanPlayer = "x";
+    aiPlayer = "o";
+    currentPlayer = "x";
 
-    // Clear UI cells
     cells.forEach(cell => {
         cell.textContent = "";
         cell.style.background = "";
         cell.style.color = "";
     });
 
-    // Reset game values
-    humanPlayer = "x";
-    aiPlayer = "o";
-    currentPlayer = "x";
-
-    isGamePaused = false;
-    isGameStarted = false;
-
-    // Reset UI text
-    titleHeader.textContent = "Choose";
-
-    // Reset player selection UI
     xPlayerDisplay.classList.add("player-active");
     oPlayerDisplay.classList.remove("player-active");
 });
-
-// Default active player when page loads
-xPlayerDisplay.classList.add("player-active");
